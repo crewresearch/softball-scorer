@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Scorer">
+  <meta name="theme-color" content="#c2740e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Softball Scorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f5f3ef;
+      --surface: #ffffff;
+      --surface-light: #eae7e1;
+      --border: #d4cfc7;
+      --accent: #c2740e;
+      --accent-dim: #9a5c0b;
+      --strike: #dc2626;
+      --ball: #2563eb;
+      --out: #ea580c;
+      --run: #16a34a;
+      --foul: #9333ea;
+      --text: #1c1917;
+      --text-dim: #78716c;
+      --text-muted: #a8a29e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+    body {
+      font-family: 'Oswald', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      overflow-x: hidden;
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+    }
+    input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+      border-bottom: 2px solid var(--accent);
+      padding: 14px 16px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header-brand { display: flex; align-items: center; gap: 10px; }
+    .header-brand span:last-child {
+      font-size: 18px; font-weight: 700; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--accent);
+    }
+    .header-actions { display: flex; gap: 8px; }
+    .header-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-family: 'Oswald', sans-serif;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .header-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Team Editor */
+    .team-editor {
+      background: var(--surface-light);
+      padding: 12px 16px;
+      display: flex;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .team-editor > div { flex: 1; }
+    .team-editor label {
+      font-size: 9px; color: var(--text-dim); letter-spacing: 1px;
+      margin-bottom: 4px; text-transform: uppercase; display: block;
+    }
+    .team-editor input {
+      width: 100%; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 8px 10px; color: var(--text);
+      font-size: 15px; font-family: 'Oswald', sans-serif;
+    }
+
+    /* Inning indicator */
+    .inning-bar {
+      padding: 12px 16px;
+      display: flex; justify-content: center; align-items: center; gap: 12px;
+    }
+    .inning-text {
+      font-size: 13px; color: var(--text-dim);
+      letter-spacing: 1px; text-transform: uppercase;
+    }
+    .batting-badge {
+      background: rgba(194, 116, 14, 0.1);
+      border: 1px solid rgba(194, 116, 14, 0.2);
+      border-radius: 20px; padding: 3px 12px;
+      font-size: 12px; color: var(--accent);
+      font-weight: 600; letter-spacing: 0.5px;
+    }
+
+    /* Box Score */
+    .boxscore-wrap {
+      margin: 0 12px 12px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .boxscore-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .boxscore {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+    }
+    .boxscore thead tr { background: var(--surface-light); }
+    .boxscore th {
+      padding: 8px 4px; text-align: center;
+      font-family: 'Oswald', sans-serif;
+      font-size: 10px; letter-spacing: 1.5px;
+      color: var(--text-dim); text-transform: uppercase; font-weight: 500;
+    }
+    .boxscore th.team-col {
+      text-align: left; padding-left: 10px; padding-right: 10px;
+      position: sticky; left: 0; background: var(--surface-light);
+      z-index: 1; min-width: 80px;
+    }
+    .boxscore th.active-inning { color: var(--accent); font-weight: 700; }
+    .boxscore th.total-col {
+      padding: 8px 10px; color: var(--accent);
+      font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      border-left: 1px solid var(--border); min-width: 40px;
+    }
+    .boxscore td { padding: 8px 4px; text-align: center; font-size: 14px; }
+    .boxscore td.team-name {
+      text-align: left; padding: 8px 10px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 13px; font-weight: 600; letter-spacing: 0.5px;
+      position: sticky; left: 0; z-index: 1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80px;
+    }
+    .boxscore td.total-cell {
+      padding: 8px 10px; font-weight: 700; font-size: 16px;
+      color: var(--text); border-left: 1px solid var(--border);
+    }
+    .boxscore tr.active-row { background: rgba(194, 116, 14, 0.05); }
+    .boxscore tr.active-row td.team-name { background: var(--surface); color: var(--text); }
+    .boxscore td.team-name { background: var(--bg); }
+    .boxscore tr + tr { border-top: 1px solid var(--border); }
+    .boxscore td.current-inning { font-weight: 700; color: var(--accent); }
+    .boxscore td.future { color: var(--text-muted); }
+
+    /* Count Display */
+    .count-panel {
+      margin: 0 12px 10px;
+      background: var(--surface);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex; justify-content: space-around; align-items: center;
+    }
+    .count-group { text-align: center; }
+    .count-label {
+      font-size: 9px; letter-spacing: 1.5px;
+      text-transform: uppercase; margin-bottom: 6px; font-weight: 600;
+    }
+    .count-label.balls { color: var(--ball); }
+    .count-label.strikes { color: var(--strike); }
+    .count-label.outs { color: var(--out); }
+    .count-dots { display: flex; gap: 5px; justify-content: center; }
+    .dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      transition: all 0.15s ease;
+    }
+    .dot.ball-dot { border: 1.5px solid rgba(37,99,235,0.3); background: rgba(37,99,235,0.15); }
+    .dot.ball-dot.filled { border-color: var(--ball); background: var(--ball); }
+    .dot.strike-dot { border: 1.5px solid rgba(220,38,38,0.3); background: rgba(220,38,38,0.15); }
+    .dot.strike-dot.filled { border-color: var(--strike); background: var(--strike); }
+    .dot.out-dot { border: 1.5px solid rgba(234,88,12,0.3); background: rgba(234,88,12,0.15); }
+    .dot.out-dot.filled { border-color: var(--out); background: var(--out); }
+
+    /* Action Buttons */
+    .btn-grid { padding: 0 12px; }
+    .row-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+
+    .action-btn {
+      border-radius: 10px; border-width: 1.5px; border-style: solid;
+      font-family: 'Oswald', sans-serif; font-weight: 600;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      cursor: pointer; transition: all 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .action-btn:active { transform: scale(0.97); }
+
+    .action-btn.primary { padding: 14px 8px; font-size: 14px; }
+    .action-btn.large { padding: 18px 8px; font-size: 16px; }
+    .action-btn.small { padding: 10px 4px; font-size: 11px; font-weight: 500; letter-spacing: 0.5px; }
+
+    .action-btn.ball { color: var(--ball); background: rgba(37,99,235,0.08); border-color: rgba(37,99,235,0.3); }
+    .action-btn.ball:active { background: rgba(37,99,235,0.15); border-color: var(--ball); }
+    .action-btn.strike { color: var(--strike); background: rgba(220,38,38,0.08); border-color: rgba(220,38,38,0.3); }
+    .action-btn.strike:active { background: rgba(220,38,38,0.15); border-color: var(--strike); }
+    .action-btn.foul { color: var(--foul); background: rgba(147,51,234,0.08); border-color: rgba(147,51,234,0.3); }
+    .action-btn.foul:active { background: rgba(147,51,234,0.15); border-color: var(--foul); }
+    .action-btn.out-btn { color: var(--out); background: rgba(234,88,12,0.08); border-color: rgba(234,88,12,0.3); }
+    .action-btn.out-btn:active { background: rgba(234,88,12,0.15); border-color: var(--out); }
+    .action-btn.run { color: var(--run); background: rgba(22,163,74,0.08); border-color: rgba(22,163,74,0.3); }
+    .action-btn.run:active { background: rgba(22,163,74,0.15); border-color: var(--run); }
+    .action-btn.subtle { color: var(--text-dim); background: rgba(120,113,108,0.05); border-color: rgba(120,113,108,0.2); }
+    .action-btn.subtle:active { background: rgba(120,113,108,0.12); border-color: var(--text-dim); }
+
+    /* Final */
+    .final-screen { padding: 20px 12px; text-align: center; }
+    .final-title { font-size: 28px; font-weight: 700; color: var(--accent); margin-bottom: 6px; letter-spacing: 2px; }
+    .final-winner { font-size: 16px; color: var(--text-dim); margin-bottom: 20px; }
+    .new-game-btn {
+      background: var(--accent); border: none; border-radius: 10px;
+      padding: 14px 40px; font-size: 15px; font-family: 'Oswald', sans-serif;
+      font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+      color: #fff; cursor: pointer;
+    }
+
+    .spacer { height: 40px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-brand">
+      <span style="font-size:22px">🥎</span>
+      <span>Scorer</span>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn" id="teamsBtn" onclick="toggleTeamEditor()">Teams</button>
+      <button class="header-btn" onclick="resetGame()">New</button>
+    </div>
+  </div>
+
+  <div class="team-editor hidden" id="teamEditor">
+    <div>
+      <label>Away</label>
+      <input id="awayInput" value="Away" oninput="state.awayTeam=this.value; render()">
+    </div>
+    <div>
+      <label>Home</label>
+      <input id="homeInput" value="Home" oninput="state.homeTeam=this.value; render()">
+    </div>
+  </div>
+
+  <div class="inning-bar" id="inningBar"></div>
+
+  <div class="boxscore-wrap">
+    <div class="boxscore-scroll">
+      <table class="boxscore" id="boxscore"></table>
+    </div>
+  </div>
+
+  <div class="count-panel" id="countPanel"></div>
+
+  <div class="btn-grid" id="actionButtons"></div>
+
+  <div class="final-screen hidden" id="finalScreen">
+    <div class="final-title">FINAL</div>
+    <div class="final-winner" id="finalWinner"></div>
+    <button class="new-game-btn" onclick="resetGame()">New Game</button>
+  </div>
+
+  <div class="spacer"></div>
+
+<script>
+const MAX_INNINGS = 9;
+
+const state = {
+  homeTeam: 'Home',
+  awayTeam: 'Away',
+  inning: 1,
+  isTop: true,
+  strikes: 0,
+  balls: 0,
+  outs: 0,
+  awayRuns: new Array(MAX_INNINGS).fill(0),
+  homeRuns: new Array(MAX_INNINGS).fill(0),
+  gameOver: false,
+  editingTeams: false
+};
+
+function totalRuns(arr) { return arr.reduce((a, b) => a + b, 0); }
+
+function resetCount() { state.strikes = 0; state.balls = 0; }
+
+function advanceHalf() {
+  state.outs = 0;
+  resetCount();
+  if (!state.isTop) {
+    if (state.inning >= MAX_INNINGS) {
+      state.gameOver = true;
+      render();
+      return;
+    }
+    state.inning++;
+    state.isTop = true;
+  } else {
+    state.isTop = false;
+  }
+  render();
+}
+
+function recordOut() {
+  resetCount();
+  state.outs++;
+  if (state.outs >= 3) {
+    advanceHalf();
+  } else {
+    render();
+  }
+}
+
+function handleStrike() {
+  if (state.gameOver) return;
+  state.strikes++;
+  if (state.strikes >= 3) recordOut();
+  else render();
+}
+
+function handleBall() {
+  if (state.gameOver) return;
+  state.balls++;
+  if (state.balls >= 4) { resetCount(); render(); }
+  else render();
+}
+
+function handleFoul() {
+  if (state.gameOver) return;
+  if (state.strikes < 2) state.strikes++;
+  render();
+}
+
+function handleOut() {
+  if (state.gameOver) return;
+  recordOut();
+}
+
+function addRun() {
+  if (state.gameOver) return;
+  const idx = state.inning - 1;
+  if (state.isTop) state.awayRuns[idx]++;
+  else state.homeRuns[idx]++;
+  render();
+}
+
+function subtractRun() {
+  if (state.gameOver) return;
+  const idx = state.inning - 1;
+  if (state.isTop) state.awayRuns[idx] = Math.max(0, state.awayRuns[idx] - 1);
+  else state.homeRuns[idx] = Math.max(0, state.homeRuns[idx] - 1);
+  render();
+}
+
+function undoOut() {
+  if (state.outs > 0) { state.outs--; render(); }
+}
+
+function toggleTeamEditor() {
+  state.editingTeams = !state.editingTeams;
+  render();
+}
+
+function resetGame() {
+  state.inning = 1;
+  state.isTop = true;
+  state.strikes = 0;
+  state.balls = 0;
+  state.outs = 0;
+  state.awayRuns = new Array(MAX_INNINGS).fill(0);
+  state.homeRuns = new Array(MAX_INNINGS).fill(0);
+  state.gameOver = false;
+  render();
+}
+
+function render() {
+  const { inning, isTop, strikes, balls, outs, awayRuns, homeRuns, awayTeam, homeTeam, gameOver, editingTeams } = state;
+  const battingTeam = isTop ? awayTeam : homeTeam;
+  const maxInnings = Math.max(inning, 7);
+  const idx = inning - 1;
+
+  // Team editor
+  const editor = document.getElementById('teamEditor');
+  const teamsBtn = document.getElementById('teamsBtn');
+  editor.classList.toggle('hidden', !editingTeams);
+  teamsBtn.classList.toggle('active', editingTeams);
+
+  // Inning bar
+  const inningBar = document.getElementById('inningBar');
+  if (gameOver) {
+    inningBar.innerHTML = '<span class="inning-text">Final</span>';
+  } else {
+    inningBar.innerHTML = `
+      <span class="inning-text">${isTop ? '▲' : '▼'} Inning ${inning}</span>
+      <span class="batting-badge">${battingTeam} batting</span>
+    `;
+  }
+
+  // Box score
+  let ths = '<th class="team-col">Team</th>';
+  for (let i = 0; i < maxInnings; i++) {
+    ths += `<th class="${i + 1 === inning ? 'active-inning' : ''}" style="min-width:30px">${i + 1}</th>`;
+  }
+  ths += '<th class="total-col">R</th>';
+
+  let awayTds = `<td class="team-name">${awayTeam}</td>`;
+  for (let i = 0; i < maxInnings; i++) {
+    const isCurrent = i + 1 === inning && isTop && !gameOver;
+    const showVal = i < inning || (i === idx && isTop);
+    const cls = isCurrent ? 'current-inning' : !showVal ? 'future' : '';
+    awayTds += `<td class="${cls}">${showVal ? awayRuns[i] : '–'}</td>`;
+  }
+  awayTds += `<td class="total-cell">${totalRuns(awayRuns)}</td>`;
+
+  let homeTds = `<td class="team-name">${homeTeam}</td>`;
+  for (let i = 0; i < maxInnings; i++) {
+    const isCurrent = i + 1 === inning && !isTop && !gameOver;
+    const showVal = i < inning - 1 || (i === idx && !isTop);
+    const cls = isCurrent ? 'current-inning' : !showVal ? 'future' : '';
+    homeTds += `<td class="${cls}">${showVal ? homeRuns[i] : '–'}</td>`;
+  }
+  homeTds += `<td class="total-cell">${totalRuns(homeRuns)}</td>`;
+
+  const awayActive = isTop && !gameOver ? ' active-row' : '';
+  const homeActive = !isTop && !gameOver ? ' active-row' : '';
+
+  document.getElementById('boxscore').innerHTML = `
+    <thead><tr>${ths}</tr></thead>
+    <tbody>
+      <tr class="${awayActive}">${awayTds}</tr>
+      <tr class="${homeActive}">${homeTds}</tr>
+    </tbody>
+  `;
+
+  // Count panel & action buttons
+  const countPanel = document.getElementById('countPanel');
+  const actionBtns = document.getElementById('actionButtons');
+  const finalScreen = document.getElementById('finalScreen');
+
+  if (gameOver) {
+    countPanel.classList.add('hidden');
+    actionBtns.classList.add('hidden');
+    finalScreen.classList.remove('hidden');
+    const aTotal = totalRuns(awayRuns);
+    const hTotal = totalRuns(homeRuns);
+    let winnerText = 'Tied';
+    if (aTotal > hTotal) winnerText = `${awayTeam} wins`;
+    else if (hTotal > aTotal) winnerText = `${homeTeam} wins`;
+    document.getElementById('finalWinner').textContent = winnerText;
+  } else {
+    countPanel.classList.remove('hidden');
+    actionBtns.classList.remove('hidden');
+    finalScreen.classList.add('hidden');
+
+    // Count dots
+    let ballDots = '', strikeDots = '', outDots = '';
+    for (let i = 0; i < 4; i++) ballDots += `<div class="dot ball-dot${i < balls ? ' filled' : ''}"></div>`;
+    for (let i = 0; i < 3; i++) strikeDots += `<div class="dot strike-dot${i < strikes ? ' filled' : ''}"></div>`;
+    for (let i = 0; i < 3; i++) outDots += `<div class="dot out-dot${i < outs ? ' filled' : ''}"></div>`;
+
+    countPanel.innerHTML = `
+      <div class="count-group">
+        <div class="count-label balls">Balls</div>
+        <div class="count-dots">${ballDots}</div>
+      </div>
+      <div class="count-group">
+        <div class="count-label strikes">Strikes</div>
+        <div class="count-dots">${strikeDots}</div>
+      </div>
+      <div class="count-group">
+        <div class="count-label outs">Outs</div>
+        <div class="count-dots">${outDots}</div>
+      </div>
+    `;
+
+    actionBtns.innerHTML = `
+      <div class="row-4">
+        <button class="action-btn primary ball" onclick="handleBall()">Ball</button>
+        <button class="action-btn primary strike" onclick="handleStrike()">Strike</button>
+        <button class="action-btn primary foul" onclick="handleFoul()">Foul</button>
+        <button class="action-btn primary out-btn" onclick="handleOut()">Out</button>
+      </div>
+      <div class="row-2">
+        <button class="action-btn large run" onclick="addRun()">+ Run</button>
+        <button class="action-btn large subtle" onclick="subtractRun()">− Run</button>
+      </div>
+      <div class="row-3">
+        <button class="action-btn small subtle" onclick="resetCount(); render()">Reset Count</button>
+        <button class="action-btn small subtle" onclick="undoOut()">Undo Out</button>
+        <button class="action-btn small subtle" onclick="advanceHalf()">Skip Half</button>
+      </div>
+    `;
+  }
+}
+
+// Initialize
+render();
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
